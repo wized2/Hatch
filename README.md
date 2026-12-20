@@ -1,5 +1,7 @@
 # Hatch MCP
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/wized2/Hatch)
+
 A personal MCP server that runs on your own Cloudflare Worker (free tier is enough).
 Add tools from a password-protected admin page, no redeploy needed, and connect it to Claude with one URL.
 
@@ -13,6 +15,9 @@ Add tools from a password-protected admin page, no redeploy needed, and connect 
 - Secrets for HTTP tools live in Worker secrets named `SECRET_<NAME>` and are used as `{{secret.NAME}}`. They are never stored in KV or shown in the admin page. Only `SECRET_`-prefixed variables are readable by tools, so `MCP_TOKEN` and `ADMIN_PASSWORD` cannot be leaked through a template.
 
 ## Deploy
+One click: use the button above. It asks you for `MCP_TOKEN` and `ADMIN_PASSWORD` (generate the token with `openssl rand -hex 32`). If the KV namespace is not created for you, use the manual steps below.
+
+Manual:
 ```bash
 npm install
 npx wrangler login
@@ -40,7 +45,7 @@ Custom connectors added on the website also appear in the mobile apps. Anthropic
 - HTTP tools can only call `https://` URLs, with a 15 second timeout and 20,000 character response limit. An HTTP tool can send anything your secrets allow, so only add tools you understand.
 
 ## Local development
-Create `.dev.vars` from `.dev.vars.example`, then run `npx wrangler dev`.
+Create `.dev.vars` from `.dev.vars.example`, then run `npx wrangler dev`. For HTTP tool secrets add lines like `SECRET_WEATHER_KEY=abc123` to `.dev.vars` (or use `wrangler secret put` when deployed).
 
 ## Status
 Tested locally with `wrangler dev`: auth on both URL styles, MCP initialize/list/call/batch, notes, text tools, secret substitution, admin login lockout, CSRF checks and config validation. Not yet tested: a real Cloudflare deploy, a live HTTP tool call to an external API, the admin page in a browser (its script passes a syntax check), and an actual Claude connection.
