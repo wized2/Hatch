@@ -1,0 +1,4 @@
+MCP_TOKEN=change-me-to-a-long-random-string-at-least-16-chars
+ADMIN_PASSWORD=change-me-to-a-long-password
+# Optional: secrets your HTTP tools can use as {{secret.WEATHER_KEY}}
+SECRET_WEATHER_KEY=abc123

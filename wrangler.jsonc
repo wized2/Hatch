@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hatch-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-06-01",
+  "kv_namespaces": [
+    { "binding": "STORE" }
+  ]
+}

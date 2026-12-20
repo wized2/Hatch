@@ -1,0 +1,46 @@
+# Hatch MCP
+
+A personal MCP server that runs on your own Cloudflare Worker (free tier is enough).
+Add tools from a password-protected admin page, no redeploy needed, and connect it to Claude with one URL.
+
+- `https://<name>.<you>.workers.dev/mcp` - the MCP endpoint (Streamable HTTP, stateless, JSON)
+- `https://<name>.<you>.workers.dev/admin` - your admin page
+
+## What it does
+- Built-in notes tools: `save_note`, `list_notes`, `read_note`, `delete_note` (stored in Workers KV, can be switched off)
+- **Text tools**: return fixed text or a prompt, with `{{param}}` placeholders
+- **HTTP tools**: call any HTTPS API; `{{param}}` is URL-encoded in the URL and raw in headers/body
+- Secrets for HTTP tools live in Worker secrets named `SECRET_<NAME>` and are used as `{{secret.NAME}}`. They are never stored in KV or shown in the admin page. Only `SECRET_`-prefixed variables are readable by tools, so `MCP_TOKEN` and `ADMIN_PASSWORD` cannot be leaked through a template.
+
+## Deploy
+```bash
+npm install
+npx wrangler login
+npx wrangler kv namespace create STORE      # prints an id; put it in wrangler.jsonc as "id" on the STORE binding
+openssl rand -hex 32                         # use the output as MCP_TOKEN
+npx wrangler secret put MCP_TOKEN            # at least 16 characters
+npx wrangler secret put ADMIN_PASSWORD       # at least 12 characters
+npx wrangler deploy
+```
+Newer Wrangler versions may create the KV namespace automatically on deploy; if yours does not, use the `kv namespace create` step above.
+
+## Connect to Claude
+In Claude.ai: Settings -> Connectors -> Add custom connector, then use one of:
+
+1. URL `https://<your-worker>.workers.dev/mcp` and send the header `Authorization: Bearer <MCP_TOKEN>` (only if your client lets you set headers)
+2. URL `https://<your-worker>.workers.dev/mcp/<MCP_TOKEN>` (works anywhere a URL is all you can enter)
+
+Custom connectors added on the website also appear in the mobile apps. Anthropic's cloud connects to your Worker, so it must be public, which `workers.dev` is. Do not use a custom port.
+
+## Security notes
+- `/mcp` rejects any request without the right token (constant-time comparison). The token in the URL form can show up in logs, so treat that URL like a password.
+- `/admin` uses a password and an 8-hour signed cookie (HttpOnly, SameSite=Strict, Secure on HTTPS). State-changing calls also need a custom header and a same-origin check. After 10 wrong passwords an IP is locked out for 15 minutes.
+- The admin page sets a strict Content-Security-Policy with per-request nonces.
+- For extra protection, put `/admin*` behind Cloudflare Access.
+- HTTP tools can only call `https://` URLs, with a 15 second timeout and 20,000 character response limit. An HTTP tool can send anything your secrets allow, so only add tools you understand.
+
+## Local development
+Create `.dev.vars` from `.dev.vars.example`, then run `npx wrangler dev`.
+
+## Status
+Tested locally with `wrangler dev`: auth on both URL styles, MCP initialize/list/call/batch, notes, text tools, secret substitution, admin login lockout, CSRF checks and config validation. Not yet tested: a real Cloudflare deploy, a live HTTP tool call to an external API, the admin page in a browser (its script passes a syntax check), and an actual Claude connection.
