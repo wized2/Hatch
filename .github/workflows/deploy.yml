@@ -1,0 +1,36 @@
+name: Deploy Hatch MCP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    name: Deploy to Cloudflare Workers
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inject KV namespace ID
+        env:
+          KV_NAMESPACE_ID: ${{ secrets.KV_NAMESPACE_ID }}
+        run: |
+          if [ -n "$KV_NAMESPACE_ID" ]; then
+            node -e '
+              const fs = require("fs");
+              const cfg = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+              if (cfg.kv_namespaces && cfg.kv_namespaces[0]) {
+                cfg.kv_namespaces[0].id = process.env.KV_NAMESPACE_ID;
+              }
+              fs.writeFileSync("wrangler.jsonc", JSON.stringify(cfg, null, 2) + "\n");
+            '
+          fi
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
