@@ -14,6 +14,16 @@ Add tools from a password-protected admin page, no redeploy needed, and connect 
 - **HTTP tools**: call any HTTPS API; `{{param}}` is URL-encoded in the URL and raw in headers/body
 - Secrets for HTTP tools live in Worker secrets named `SECRET_<NAME>` and are used as `{{secret.NAME}}`. They are never stored in KV or shown in the admin page. Only `SECRET_`-prefixed variables are readable by tools, so `MCP_TOKEN` and `ADMIN_PASSWORD` cannot be leaked through a template.
 
+## Built-in web and GitHub tools
+Ported from the author's `open-mcp-gateway`. Each one can be switched on or off in `/admin`:
+
+`fetch_url`, `http_request`, `fetch_multi`, `extract_links`, `json_get`, `grep_url`, `fetch_bytes`, `pkg_info`, `github`, `github_repo`, `scratchpad`, `wikipedia`
+
+- `github` and `github_repo` (and GitHub release lookups in `pkg_info`) need a **`GITHUB_TOKEN`** secret: `npx wrangler secret put GITHUB_TOKEN`. It is separate from `MCP_TOKEN`, so your connector URL never contains a GitHub token. Use a fine-grained token limited to the repos you want.
+- `scratchpad` stores notes in KV under the `pad:` prefix, so it cannot touch Hatch's own settings.
+- Anything these tools return is scrubbed of `MCP_TOKEN` and `GITHUB_TOKEN`.
+- On the free plan a Worker gets 10 ms of CPU per request. Converting very large HTML pages to text or markdown may exceed that; if you see CPU errors, fetch smaller pages or use `mode: "raw"`.
+
 ## Deploy
 One click: use the button above. It asks you for `MCP_TOKEN` and `ADMIN_PASSWORD` (generate the token with `openssl rand -hex 32`). If the KV namespace is not created for you, use the manual steps below.
 

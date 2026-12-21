@@ -1,4 +1,5 @@
 import { dashboardPage, loginPage } from "./admin.js";
+import { GATEWAY_TOOLS, GATEWAY_NAMES } from "./gateway.js";
 const NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 const PARAM_RE = /^[a-zA-Z0-9_]{1,40}$/;
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -27,7 +28,11 @@ async function safeEqual(a, b) {
 // ---------- config ----------
 async function loadConfig(env) {
     const raw = (await env.STORE.get("config", "json"));
-    return { notes: raw?.notes ?? true, tools: Array.isArray(raw?.tools) ? raw.tools : [] };
+    return {
+        notes: raw?.notes ?? true,
+        disabled: Array.isArray(raw?.disabled) ? raw.disabled.filter((n) => GATEWAY_NAMES.includes(n)) : [],
+        tools: Array.isArray(raw?.tools) ? raw.tools : [],
+    };
 }
 function validateConfig(input) {
     if (typeof input !== "object" || input === null)
@@ -37,7 +42,7 @@ function validateConfig(input) {
         throw new Error("tools must be an array");
     if (c.tools.length > MAX_TOOLS)
         throw new Error("Too many tools (max " + MAX_TOOLS + ")");
-    const seen = new Set(BUILTIN_NOTE_TOOLS);
+    const seen = new Set([...BUILTIN_NOTE_TOOLS, ...GATEWAY_NAMES]);
     const tools = [];
     for (const t of c.tools) {
         const name = String(t?.name ?? "");
@@ -88,7 +93,8 @@ function validateConfig(input) {
         }
         tools.push(tool);
     }
-    return { notes: c.notes !== false, tools };
+    const disabled = Array.isArray(c.disabled) ? [...new Set(c.disabled.map(String))].filter((n) => GATEWAY_NAMES.includes(n)) : [];
+    return { notes: c.notes !== false, disabled, tools };
 }
 // ---------- MCP ----------
 function schemaFor(params) {
@@ -121,7 +127,8 @@ const NOTE_TOOLS = [
 async function listTools(env) {
     const cfg = await loadConfig(env);
     const custom = cfg.tools.map((t) => ({ name: t.name, description: t.description, inputSchema: schemaFor(t.params) }));
-    return cfg.notes ? [...NOTE_TOOLS, ...custom] : custom;
+    const gateway = GATEWAY_TOOLS.filter((t) => !cfg.disabled.includes(t.name)).map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema }));
+    return [...(cfg.notes ? NOTE_TOOLS : []), ...gateway, ...custom];
 }
 function fill(tpl, args, env, encode) {
     return tpl.replace(/\{\{\s*(secret\.)?([A-Za-z0-9_]+)\s*\}\}/g, (_m, isSecret, name) => {
@@ -133,6 +140,18 @@ function fill(tpl, args, env, encode) {
         const s = v === undefined || v === null ? "" : String(v);
         return encode ? encodeURIComponent(s) : s;
     });
+}
+/** Remove the MCP token and GitHub token from anything a built-in tool returns. */
+function redactResult(result, env) {
+    const secrets = [env.MCP_TOKEN, env.GITHUB_TOKEN].filter((x) => typeof x === "string" && x.length >= 8);
+    if (!secrets.length || !result || !Array.isArray(result.content))
+        return result;
+    for (const c of result.content) {
+        if (typeof c.text === "string")
+            for (const sec of secrets)
+                c.text = c.text.split(sec).join("[REDACTED]");
+    }
+    return result;
 }
 function textResult(text, isError = false) {
     return isError ? { content: [{ type: "text", text }], isError: true } : { content: [{ type: "text", text }] };
@@ -163,6 +182,12 @@ export async function runTool(name, args, env) {
     const cfg = await loadConfig(env);
     if (cfg.notes && BUILTIN_NOTE_TOOLS.includes(name))
         return callNoteTool(name, args, env);
+    const gw = GATEWAY_TOOLS.find((t) => t.name === name);
+    if (gw) {
+        if (cfg.disabled.includes(name))
+            return textResult("Tool is disabled: " + name, true);
+        return redactResult(await gw.run(args, env), env);
+    }
     const tool = cfg.tools.find((t) => t.name === name);
     if (!tool)
         return textResult("Unknown tool: " + name, true);
@@ -333,12 +358,12 @@ async function handleAdmin(req, url, env) {
             }
         }
         if (path === "/admin/api/config" && req.method === "GET")
-            return jsonResponse(await loadConfig(env));
+            return jsonResponse({ ...(await loadConfig(env)), gateway: GATEWAY_TOOLS.map((t) => ({ name: t.name, description: t.description })) });
         if (path === "/admin/api/config" && req.method === "PUT") {
             try {
                 const cfg = validateConfig(await req.json());
                 await env.STORE.put("config", JSON.stringify(cfg));
-                return jsonResponse(cfg);
+                return jsonResponse({ ...cfg, gateway: GATEWAY_TOOLS.map((t) => ({ name: t.name, description: t.description })) });
             }
             catch (e) {
                 return jsonResponse({ error: e instanceof Error ? e.message : "Invalid config" }, 400);

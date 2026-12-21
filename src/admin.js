@@ -28,7 +28,7 @@ main{padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
 #toast{width:calc(100% - 32px);text-align:center}
 }
 @media (max-width:420px){.row.btns button{flex:1 1 45%}}
-.hidden{display:none}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt14{margin-top:14px}.auto{width:auto}.plain{color:inherit;font-size:15px}
+.gwrow{align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd)}.gwrow:first-child{border-top:0}.hidden{display:none}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt14{margin-top:14px}.auto{width:auto}.plain{color:inherit;font-size:15px}
 `;
 function esc(s) {
     return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -47,7 +47,7 @@ ${error ? '<div class="err">' + esc(error) + "</div>" : ""}
 }
 const SCRIPT = `
 var $ = function (s) { return document.querySelector(s); };
-var cfg = { notes: true, tools: [] };
+var cfg = { notes: true, disabled: [], gateway: [], tools: [] };
 var editing = -1;
 var HDR = { "Content-Type": "application/json", "X-Requested-With": "admin" };
 
@@ -73,8 +73,24 @@ function persist(msg) {
 }
 function load() { return api("/admin/api/config").then(function (c) { cfg = c; render(); }); }
 
+function renderGateway() {
+  var box = $("#gw"); box.textContent = "";
+  (cfg.gateway || []).forEach(function (g) {
+    var cb = el("input", { type: "checkbox", class: "auto" });
+    cb.checked = cfg.disabled.indexOf(g.name) < 0;
+    cb.onchange = function () {
+      var i = cfg.disabled.indexOf(g.name);
+      if (cb.checked && i >= 0) cfg.disabled.splice(i, 1);
+      if (!cb.checked && i < 0) cfg.disabled.push(g.name);
+      persist("Saved");
+    };
+    var label = el("label", { cls: "row plain gwrow" }, [cb, el("span", { cls: "grow" }, [el("strong", { text: g.name }), el("div", { cls: "mut", text: g.description })])]);
+    box.appendChild(label);
+  });
+}
 function render() {
   $("#notes").checked = cfg.notes;
+  renderGateway();
   var list = $("#list"); list.textContent = "";
   if (!cfg.tools.length) list.appendChild(el("p", { cls: "mut", text: "No custom tools yet. Add one below." }));
   cfg.tools.forEach(function (t, i) {
@@ -150,6 +166,9 @@ export function dashboardPage(nonce) {
 
 <div class="card"><h2>Built-in notes tools</h2>
 <label class="row plain"><input id="notes" type="checkbox" class="auto"> save_note, list_notes, read_note, delete_note</label></div>
+
+<div class="card"><h2>Built-in web and GitHub tools</h2>
+<p class="mut">Tick the ones Claude may use. GitHub tools also need a <code>GITHUB_TOKEN</code> Worker secret.</p><div id="gw"></div></div>
 
 <h2>Your tools</h2><div id="list"></div>
 <div class="card hidden" id="resultcard"><h2>Test result</h2><pre id="result"></pre></div>

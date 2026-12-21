@@ -1,2 +1,4 @@
 MCP_TOKEN=change-me-to-a-long-random-string-at-least-16-chars
 ADMIN_PASSWORD=change-me-to-a-long-password-at-least-12-chars
+# Optional, only for the github tools
+# GITHUB_TOKEN=github_pat_xxx
