@@ -5,12 +5,10 @@
   "description": "Personal MCP server on a Cloudflare Worker with a secure admin page",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit"
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20250101.0",
-    "typescript": "^5.6.0",
     "wrangler": "^4.0.0"
-  }
+  },
+  "type": "module"
 }

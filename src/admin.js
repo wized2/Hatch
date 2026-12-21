@@ -16,15 +16,25 @@ button.primary{background:var(--ac);border-color:var(--ac);color:#fff}button.dan
 pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;font-size:13px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:8px;display:none}
 .err{color:var(--bad);margin:8px 0}
+
+html{-webkit-text-size-adjust:100%}
+input,select,textarea,button{font-size:16px;min-height:44px}
+input[type=checkbox]{min-height:0;width:20px;height:20px}
+main{padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
+@media (min-width:640px){main{padding-top:24px}input,select,textarea,button{font-size:15px;min-height:40px}}
+@media (max-width:639px){
+.row>button,.row>form{flex:1 1 auto}.row.stack>*{flex:1 1 100%}
+.card{padding:12px;border-radius:10px}h1{font-size:18px}
+#toast{width:calc(100% - 32px);text-align:center}
+}
+@media (max-width:420px){.row.btns button{flex:1 1 45%}}
 .hidden{display:none}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt14{margin-top:14px}.auto{width:auto}.plain{color:inherit;font-size:15px}
 `;
-
-function esc(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+function esc(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
-
-export function loginPage(nonce: string, error = ""): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+export function loginPage(nonce, error = "") {
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>hatch-mcp login</title><style nonce="${nonce}">${STYLE}</style></head><body><main>
 <h1>Hatch MCP</h1><p class="mut">Admin login</p>
@@ -35,7 +45,6 @@ ${error ? '<div class="err">' + esc(error) + "</div>" : ""}
 <div class="mt12"><button class="primary" type="submit">Sign in</button></div>
 </form></main></body></html>`;
 }
-
 const SCRIPT = `
 var $ = function (s) { return document.querySelector(s); };
 var cfg = { notes: true, tools: [] };
@@ -70,7 +79,7 @@ function render() {
   if (!cfg.tools.length) list.appendChild(el("p", { cls: "mut", text: "No custom tools yet. Add one below." }));
   cfg.tools.forEach(function (t, i) {
     var head = el("div", { cls: "row" }, [el("strong", { cls: "grow", text: t.name }), el("span", { cls: "badge", text: t.type })]);
-    var btns = el("div", { cls: "row mt8" });
+    var btns = el("div", { cls: "row btns mt8" });
     var b1 = el("button", { text: "Edit" }); b1.onclick = function () { edit(i); };
     var b2 = el("button", { text: "Test" }); b2.onclick = function () { test(t); };
     var b3 = el("button", { cls: "danger", text: "Delete" }); b3.onclick = function () { if (confirm("Delete " + t.name + "?")) { cfg.tools.splice(i, 1); persist("Deleted"); } };
@@ -127,9 +136,8 @@ $("#url0").textContent = location.origin + "/mcp";
 $("#url1").textContent = location.origin + "/mcp/YOUR_MCP_TOKEN";
 showType(); load();
 `;
-
-export function dashboardPage(nonce: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+export function dashboardPage(nonce) {
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>hatch-mcp admin</title><style nonce="${nonce}">${STYLE}</style></head><body><main>
 <div class="row"><h1 class="grow">Hatch MCP</h1>
@@ -159,7 +167,7 @@ export function dashboardPage(nonce: string): string {
 <label>Headers, one per line: Name: value (use {{secret.NAME}} for a Worker secret named SECRET_NAME)</label>
 <textarea id="headers" placeholder="Authorization: Bearer {{secret.WEATHER_KEY}}"></textarea>
 <label>Body (non-GET only)</label><textarea id="body"></textarea></div>
-<div class="row mt14"><button class="primary" id="save">Save tool</button><button id="clear">Clear</button></div></div>
+<div class="row btns mt14"><button class="primary" id="save">Save tool</button><button id="clear">Clear</button></div></div>
 <p class="mut">Secrets for HTTP tools are set with <code>npx wrangler secret put SECRET_NAME</code>, never typed here.</p>
 </main><div id="toast"></div><script nonce="${nonce}">${SCRIPT}</script></body></html>`;
 }

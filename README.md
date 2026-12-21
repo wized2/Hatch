@@ -48,4 +48,4 @@ Custom connectors added on the website also appear in the mobile apps. Anthropic
 Create `.dev.vars` from `.dev.vars.example`, then run `npx wrangler dev`. For HTTP tool secrets add lines like `SECRET_WEATHER_KEY=abc123` to `.dev.vars` (or use `wrangler secret put` when deployed).
 
 ## Status
-Tested locally with `wrangler dev`: auth on both URL styles, MCP initialize/list/call/batch, notes, text tools, secret substitution, admin login lockout, CSRF checks and config validation. Not yet tested: a real Cloudflare deploy, a live HTTP tool call to an external API, the admin page in a browser (its script passes a syntax check), and an actual Claude connection.
+Plain JavaScript, no build step. Tested locally with `wrangler dev`: auth on both URL styles, MCP initialize/list/call/batch, notes, text tools, secret substitution, admin login lockout, CSRF checks and config validation. Not yet tested: a real Cloudflare deploy, a live HTTP tool call to an external API, the admin page in a browser (its script passes a syntax check), and an actual Claude connection.
