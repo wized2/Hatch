@@ -357,6 +357,13 @@ async function handleAdmin(req, url, env) {
                 return jsonResponse({ error: "Forbidden" }, 403);
             }
         }
+        if (path === "/admin/api/status" && req.method === "GET") {
+            return jsonResponse({
+                mcpTokenSet: typeof env.MCP_TOKEN === "string" && env.MCP_TOKEN.length >= 16,
+                githubToken: typeof env.GITHUB_TOKEN === "string" && env.GITHUB_TOKEN.length > 0,
+                secrets: Object.keys(env).filter((k) => k.startsWith("SECRET_") && typeof env[k] === "string").map((k) => k.slice(7)),
+            });
+        }
         if (path === "/admin/api/config" && req.method === "GET")
             return jsonResponse({ ...(await loadConfig(env)), gateway: GATEWAY_TOOLS.map((t) => ({ name: t.name, description: t.description })) });
         if (path === "/admin/api/config" && req.method === "PUT") {

@@ -6,7 +6,7 @@ A personal MCP server that runs on your own Cloudflare Worker (free tier is enou
 Add tools from a password-protected admin page, no redeploy needed, and connect it to Claude with one URL.
 
 - `https://<name>.<you>.workers.dev/mcp` - the MCP endpoint (Streamable HTTP, stateless, JSON)
-- `https://<name>.<you>.workers.dev/admin` - your admin page
+- `https://<name>.<you>.workers.dev/admin` - your admin page: Dashboard (status and connect URLs), Tools, Built-in tools, and Settings (light/dark theme, secrets, backup). Works on phones.
 
 ## What it does
 - Built-in notes tools: `save_note`, `list_notes`, `read_note`, `delete_note` (stored in Workers KV, can be switched off)
