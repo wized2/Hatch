@@ -1,9 +1,20 @@
 # Hatch MCP
 
+[![CI](https://github.com/wized2/Hatch/actions/workflows/ci.yml/badge.svg)](https://github.com/wized2/Hatch/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Your own remote MCP server for Claude, on Cloudflare Workers.** Add custom tools from a web page, with no code and no redeploy, then connect Claude with one URL.
+
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/wized2/Hatch)
 
-A personal MCP server that runs on your own Cloudflare Worker (free tier is enough).
-Add tools from a password-protected admin page, no redeploy needed, and connect it to Claude with one URL.
+![Hatch admin dashboard](docs/admin-dashboard.png)
+
+- **Self-hosted:** runs on your Cloudflare account; the free tier is enough
+- **16 built-in tools:** notes, web fetching, GitHub, package lookups, Wikipedia
+- **Custom tools:** turn any HTTPS API or prompt into a tool, or let Claude write the JSON for you
+- **Small:** plain JavaScript, no build step, no runtime dependencies
+
+## Endpoints
 
 - `https://<name>.<you>.workers.dev/mcp` - the MCP endpoint (Streamable HTTP, stateless, JSON)
 - `https://<name>.<you>.workers.dev/admin` - your admin page: Dashboard (status and connect URLs), Tools, Built-in tools, and Settings (light/dark theme, secrets, backup). Works on phones.
@@ -32,6 +43,8 @@ Your Worker serves a public instructions page at `https://<your-worker>.workers.
 3. Copy the JSON Claude replies with, paste it into **Add from JSON** (or attach it as a file), and tap Add.
 
 It accepts one tool, a list of tools, or a whole reply with text around a JSON code block. The Worker validates everything again before saving, and an existing tool with the same name is only replaced after you confirm. If Claude cannot open the link, use **Copy the instructions as text** and paste that instead.
+
+![Adding a tool in the admin page](docs/admin-tools.png)
 
 ## Deploy
 One click: use the button above. It asks you for `MCP_TOKEN` and `ADMIN_PASSWORD` (generate the token with `openssl rand -hex 32`). If the KV namespace is not created for you, use the manual steps below.
@@ -66,5 +79,17 @@ Custom connectors added on the website also appear in the mobile apps. Anthropic
 ## Local development
 Create `.dev.vars` from `.dev.vars.example`, then run `npx wrangler dev`. For HTTP tool secrets add lines like `SECRET_WEATHER_KEY=abc123` to `.dev.vars` (or use `wrangler secret put` when deployed).
 
-## Status
-Plain JavaScript, no build step. Tested locally with `wrangler dev`: auth on both URL styles, MCP initialize/list/call/batch, notes, text tools, secret substitution, admin login lockout, CSRF checks and config validation. Not yet tested: a real Cloudflare deploy, a live HTTP tool call to an external API, the admin page in a browser (its script passes a syntax check), and an actual Claude connection.
+## Tests
+```bash
+npm install
+npm test
+```
+The tests cover token auth, MCP initialize and tool listing, notes, `/llm.txt` and admin API protection. They do not call external APIs.
+
+The included `deploy.yml` workflow deploys on pushes to `main` that change the Worker. It needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets (and optionally `KV_NAMESPACE_ID`), and skips the deploy when the token is not set.
+
+## Contributing and security
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+[MIT](LICENSE)

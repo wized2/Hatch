@@ -2,13 +2,48 @@
   "name": "hatch-mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal MCP server on a Cloudflare Worker with a secure admin page",
+  "description": "Self-hosted MCP server on Cloudflare Workers: add custom tools for Claude from an admin page, no redeploy",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
   },
-  "type": "module"
+  "type": "module",
+  "license": "MIT",
+  "author": "wized2",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "cloudflare-workers",
+    "self-hosted",
+    "ai-tools",
+    "remote-mcp"
+  ],
+  "homepage": "https://github.com/wized2/Hatch#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wized2/Hatch.git"
+  },
+  "bugs": "https://github.com/wized2/Hatch/issues",
+  "engines": {
+    "node": ">=22"
+  },
+  "cloudflare": {
+    "bindings": {
+      "MCP_TOKEN": {
+        "description": "Random token of at least 16 characters (openssl rand -hex 32). It protects your MCP endpoint."
+      },
+      "ADMIN_PASSWORD": {
+        "description": "Password of at least 12 characters for /admin."
+      },
+      "STORE": {
+        "description": "KV namespace for notes and tool settings."
+      }
+    }
+  }
 }
