@@ -24,6 +24,15 @@ Ported from the author's `open-mcp-gateway`. Each one can be switched on or off 
 - Anything these tools return is scrubbed of `MCP_TOKEN` and `GITHUB_TOKEN`.
 - On the free plan a Worker gets 10 ms of CPU per request. Converting very large HTML pages to text or markdown may exceed that; if you see CPU errors, fetch smaller pages or use `mode: "raw"`.
 
+## Add tools with Claude (`/llm.txt`)
+Your Worker serves a public instructions page at `https://<your-worker>.workers.dev/llm.txt`. It contains no secrets or settings.
+
+1. In `/admin`, open Tools, then Add tool.
+2. Copy the `/llm.txt` link, paste it into any Claude chat, and describe the tool you want.
+3. Copy the JSON Claude replies with, paste it into **Add from JSON** (or attach it as a file), and tap Add.
+
+It accepts one tool, a list of tools, or a whole reply with text around a JSON code block. The Worker validates everything again before saving, and an existing tool with the same name is only replaced after you confirm. If Claude cannot open the link, use **Copy the instructions as text** and paste that instead.
+
 ## Deploy
 One click: use the button above. It asks you for `MCP_TOKEN` and `ADMIN_PASSWORD` (generate the token with `openssl rand -hex 32`). If the KV namespace is not created for you, use the manual steps below.
 

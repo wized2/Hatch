@@ -1,5 +1,6 @@
 import { dashboardPage, loginPage } from "./admin.js";
 import { GATEWAY_TOOLS, GATEWAY_NAMES } from "./gateway.js";
+import { llmText } from "./llm.js";
 const NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 const PARAM_RE = /^[a-zA-Z0-9_]{1,40}$/;
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -408,6 +409,11 @@ export default {
                 return new Response("ADMIN_PASSWORD secret is missing or shorter than 12 characters", { status: 503 });
             }
             return handleAdmin(req, url, env);
+        }
+        if (path === "/llm.txt" && (req.method === "GET" || req.method === "HEAD")) {
+            return new Response(req.method === "HEAD" ? null : llmText(url.origin, [...BUILTIN_NOTE_TOOLS, ...GATEWAY_NAMES]), {
+                headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" },
+            });
         }
         if (path === "/")
             return new Response("hatch-mcp is running. Admin: /admin\n", { headers: { "Content-Type": "text/plain" } });

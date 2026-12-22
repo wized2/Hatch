@@ -12,6 +12,8 @@ p{margin:6px 0}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all}
 .mut{color:var(--mut);font-size:13px}
 .hidden{display:none!important}
+.easy{background:var(--soft);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0 18px}
+.linkbtn{border:0;background:none;color:var(--ac);text-decoration:underline;padding:0;min-height:0;font-size:13px}.linkbtn:hover{background:none}
 .mt8{margin-top:8px}.mt10{margin-top:10px}.mt16{margin-top:16px}.mt18{margin-top:18px}
 .grow{flex:1;min-width:0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -139,8 +141,9 @@ function api(path, method, body) {
 }
 function body() { return { notes: cfg.notes, disabled: cfg.disabled, tools: cfg.tools }; }
 function persist(msg) {
+  persist.err = "";
   return api("/admin/api/config", "PUT", body()).then(function (c) { cfg = c; render(); toast(msg || "Saved"); return true; })
-    .catch(function (e) { toast(e.message); return load().then(function () { return false; }); });
+    .catch(function (e) { persist.err = e.message; toast(e.message); return load().then(function () { return false; }); });
 }
 function load() {
   return Promise.all([api("/admin/api/config"), api("/admin/api/status")]).then(function (r) { cfg = r[0]; info = r[1]; render(); });
@@ -271,6 +274,8 @@ function openForm(i) {
   $("#headers").value = Object.keys(t.headers || {}).map(function (k) { return k + ": " + t.headers[k]; }).join(NL);
   var rows = clear($("#paramrows")); t.params.forEach(function (p) { rows.appendChild(paramRow(p)); });
   setType(t.type);
+  $("#easybox").classList.toggle("hidden", i >= 0);
+  $("#jsonerr").classList.add("hidden");
   $("#formcard").classList.remove("hidden"); $("#addbtn").classList.add("hidden");
   $("#formcard").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -285,6 +290,43 @@ function saveTool() {
   var prev = cfg.tools.slice();
   if (editing >= 0) cfg.tools[editing] = t; else cfg.tools.push(t);
   persist("Tool saved").then(function (ok) { if (ok) closeForm(); else cfg.tools = prev; });
+}
+
+/* ---------- add from JSON ---------- */
+function extractJson(text) {
+  var t = String(text || "").trim();
+  if (!t) throw new Error("Paste the JSON first.");
+  try { return JSON.parse(t); } catch (e) {}
+  var f = String.fromCharCode(96, 96, 96), a = t.indexOf(f);
+  if (a >= 0) {
+    var s = t.indexOf(NL, a), b = t.indexOf(f, s + 1);
+    if (s > 0 && b > s) { try { return JSON.parse(t.slice(s + 1, b).trim()); } catch (e) {} }
+  }
+  var o = t.indexOf("{"), c = t.indexOf("[");
+  var st = o < 0 ? c : (c < 0 ? o : Math.min(o, c));
+  var en = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
+  if (st >= 0 && en > st) { try { return JSON.parse(t.slice(st, en + 1)); } catch (e) {} }
+  throw new Error("Could not find valid JSON in that text.");
+}
+function jsonError(msg) { var e = $("#jsonerr"); e.textContent = msg; e.classList.toggle("hidden", !msg); }
+function addFromJson(text) {
+  jsonError("");
+  var data;
+  try { data = extractJson(text); } catch (e) { return jsonError(e.message); }
+  var list = Array.isArray(data) ? data : (data && Array.isArray(data.tools) ? data.tools : [data]);
+  if (!list.length || list.some(function (t) { return !t || typeof t !== "object" || Array.isArray(t); })) return jsonError("Expected a tool object (or a list of tool objects).");
+  var prev = cfg.tools.slice(), replaced = [];
+  list.forEach(function (t) {
+    if (cfg.tools.some(function (x) { return x.name === t.name; })) replaced.push(t.name);
+  });
+  if (replaced.length && !confirm("Replace the existing tool(s): " + replaced.join(", ") + "?")) return;
+  list.forEach(function (t) {
+    var i = cfg.tools.findIndex(function (x) { return x.name === t.name; });
+    if (i >= 0) cfg.tools[i] = t; else cfg.tools.push(t);
+  });
+  persist(list.length === 1 ? "Tool added" : list.length + " tools added").then(function (ok) {
+    if (ok) { $("#json").value = ""; closeForm(); } else { cfg.tools = prev; jsonError(persist.err || "Could not add that tool."); }
+  });
 }
 
 /* ---------- built-in ---------- */
@@ -351,6 +393,15 @@ document.querySelectorAll("#typeseg button").forEach(function (b) { b.onclick = 
 $("#addbtn").onclick = function () { openForm(-1); };
 $("#addparam").onclick = function () { $("#paramrows").appendChild(paramRow()); };
 $("#save").onclick = saveTool;
+$("#llmurl").textContent = location.origin + "/llm.txt";
+$("#copyllm").onclick = function () { copy(location.origin + "/llm.txt"); };
+$("#copytext").onclick = function () { fetch("/llm.txt").then(function (r) { return r.text(); }).then(copy).catch(function () { toast("Could not load the instructions"); }); };
+$("#addjson").onclick = function () { addFromJson($("#json").value); };
+$("#attachbtn").onclick = function () { $("#attach").click(); };
+$("#attach").onchange = function () {
+  var f = this.files[0]; this.value = ""; if (!f) return;
+  var r = new FileReader(); r.onload = function () { $("#json").value = r.result; addFromJson(r.result); }; r.readAsText(f);
+};
 $("#cancel").onclick = closeForm;
 $("#q").oninput = renderBuiltin;
 $("#allon").onclick = function () { setAll(true); };
@@ -409,6 +460,21 @@ export function dashboardPage(nonce) {
 <section id="p-tools" class="hidden">
 <div class="sec"><h2 class="grow">Your tools</h2><button type="button" id="addbtn" class="primary">Add tool</button></div>
 <div class="card hidden" id="formcard"><h2 id="formtitle">Add a tool</h2>
+<div id="easybox" class="easy">
+<h3>Easy way: let Claude write it</h3>
+<ol class="steps">
+<li>Copy this link, paste it into any Claude chat, and tell Claude what tool you want.</li>
+<li>Copy the JSON Claude gives you.</li>
+<li>Paste it below (or attach the file) and tap Add.</li>
+</ol>
+<div class="url"><code id="llmurl"></code><button type="button" class="small" id="copyllm">Copy link</button></div>
+<div class="mut">Claude can't open the link? <button type="button" class="linkbtn" id="copytext">Copy the instructions as text</button> and paste that instead.</div>
+<label class="f" for="json">Paste the JSON from Claude</label>
+<textarea id="json" placeholder='{"name": "my_tool", "description": "...", "type": "http", ...}'></textarea>
+<div class="err hidden" id="jsonerr"></div>
+<div class="row btns mt10"><button type="button" class="primary" id="addjson">Add from JSON</button><button type="button" id="attachbtn">Attach file</button><input type="file" id="attach" accept=".json,.txt,application/json,text/plain" class="hidden"></div>
+<div class="mut mt10">Or fill in the form by hand below.</div>
+</div>
 <label class="f" for="name">Name (letters, digits, _ and -)</label>
 <input id="name" type="text" maxlength="64" placeholder="get_weather" autocapitalize="off" autocomplete="off">
 <label class="f" for="desc">Description (Claude reads this to decide when to use it)</label>
